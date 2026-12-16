@@ -4,7 +4,7 @@ on:
 
 env:
   JVM_JSON_URL: https://github.com/CommonWealthRobotics/CaDoodle-Application/releases/latest/download/jvm.json
-  APP_INSTALL_URL: https://github.com/CommonWealthRobotics/CaDoodle-Application/releases/download/0.46.154/CaDoodle-ApplicationInstall.zip
+  APP_INSTALL_URL: https://github.com/CommonWealthRobotics/CaDoodle-Application/releases/download/0.46.190/CaDoodle-ApplicationInstall.zip
   BOWLER_KERNEL_VERSION: 3.1.22
   BOWLER_STUDIO_INSTALL_BASE_URL: https://github.com/CommonWealthRobotics/bowler-script-kernel/releases/download
 
@@ -370,11 +370,29 @@ jobs:
           echo "Downloads:"
           ls -als
 
+      - name: Copy artifacts for ArtCraft
+        env:
+          RELEASE_TAG: ${{ steps.vars.outputs.tag }}
+        run: |
+          if [[ ! "$RELEASE_TAG" =~ ^v?[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "ArtCraft artifact names require a numeric major.minor.patch tag (optional v prefix)." >&2
+            exit 1
+          fi
+          version=$(printf '%s' "$RELEASE_TAG" | sed -E 's/^v//; s/(^|\.)0+([0-9])/\1\2/g')
+          cp CaDoodle-Linux-arm64.AppImage "cadoodle-$version-linux-aarch64.AppImage"
+          cp CaDoodle-Linux-arm64.deb "cadoodle-$version-linux-aarch64.deb"
+          cp CaDoodle-Linux-x86_64.AppImage "cadoodle-$version-linux-x86_64.AppImage"
+          cp CaDoodle-Linux-x86_64.deb "cadoodle-$version-linux-x86_64.deb"
+          cp CaDoodle-MacOS-arm64.dmg "cadoodle-$version-macos-arm64.dmg"
+          cp CaDoodle-MacOS-x86_64.dmg "cadoodle-$version-macos-x86_64.dmg"
+          cp CaDoodle-Windows-x86_64.zip "cadoodle-$version-windows-x64-portable.zip"
+
       - name: Release
         uses: softprops/action-gh-release@v2
         if: startsWith(github.ref, 'refs/tags/')
         with:
           files: |
+            cadoodle-*
             CaDoodle-Linux-arm64.AppImage
             CaDoodle-Linux-arm64.deb
             CaDoodle-Linux-x86_64.AppImage
