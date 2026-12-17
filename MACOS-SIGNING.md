@@ -76,7 +76,7 @@ spctl -a -t open --context context:primary-signature -v release/CaDoodle-MacOS-a
 
 ## 4. CI (GitHub Actions)
 
-**You do not edit the workflow.** [`.github/workflows/release.yml`](.github/workflows/release.yml) already imports the certificate into a throwaway keychain, writes the notary key to a temp file, and runs `package-macos.sh` in both the `macos-arm` and `macos` jobs. The only thing to add in GitHub is the secrets below.
+**You do not edit the workflow.** [`.github/workflows/release.yml`](.github/workflows/release.yml) already imports the certificate into a throwaway keychain, writes the notary key to a temp file, and runs `publish-macos-x86.sh` in both the `macos-arm` and `macos` jobs. The only thing to add in GitHub is the secrets below.
 
 Add each at **Settings → Secrets and variables → Actions → New repository secret**
 (`https://github.com/CommonWealthRobotics/CaDoodle/settings/secrets/actions`):
@@ -104,7 +104,21 @@ base64 -i ~/keys/AuthKey_XXXX.p8 | pbcopy   # paste into NOTARY_KEY_P8
 
 Secret **values live only in GitHub Secrets — never commit them** to this (public) repo.
 
-The workflow runs on every push, so once these six secrets exist, the next push to any branch builds signed + notarized DMGs as artifacts (publishing is still gated on a tag). If the signing secrets are absent the jobs log a notice and build an **unsigned** DMG instead of failing — so forks/PRs without secrets still work; if you push before adding them, add the secrets and **Re-run all jobs** on that run.
+The workflow runs on every push. Branch builds can produce unsigned development artifacts when signing credentials are absent. **Tagged releases must pass ArtCraft-compatible verification before their macOS artifacts are uploaded.** Add the signing and notarization secrets before pushing a release tag; if credentials were missing, configure them and **Re-run all jobs**.
+
+The tagged-release check mounts the finished DMG read-only and verifies:
+
+- `CaDoodle.app` has bundle ID `com.commonwealthrobotics.cadoodle` and the release version.
+- Its Developer ID signature belongs to Team ID `HWP9CM2X42`, with valid nested signatures.
+- The app passes notarization verification and Gatekeeper assessment when assessments are enabled.
+
+Run the same check locally on macOS, replacing `1.9.17` with the version being released:
+
+```bash
+bash .github/scripts/verify-macos-release.sh "release/CaDoodle-MacOS-$(uname -m).dmg" 1.9.17
+```
+
+Release preparation keeps the original filenames, adds the seven ArtCraft-compatible copies, and generates `SHA256SUMS.txt` for all 18 binary assets. GitHub Releases publishes the checksum file alongside those assets. Use a non-zero-padded numeric release tag such as `1.9.17`; filename normalization leaves the release tag unchanged.
 
 > Alternative to the `NOTARY_KEY_*` trio: set `NOTARY_APPLE_ID` / `NOTARY_TEAM_ID` / `NOTARY_PASSWORD` secrets instead; the script accepts either form.
 

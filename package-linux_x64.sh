@@ -117,6 +117,7 @@ rm -rf $EXTRACT_DIR
 
 # Extract the deb
 dpkg-deb -R "$DEB_FILE" "$EXTRACT_DIR"
+bash "$SCRIPT_DIR/.github/scripts/add-debian-launcher.sh" "$EXTRACT_DIR"
 
 # Show original deps for CI logs
 echo "Original Depends: $(grep '^Depends:' $EXTRACT_DIR/DEBIAN/control)"
